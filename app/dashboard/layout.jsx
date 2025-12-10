@@ -147,12 +147,6 @@ export default function DashboardLayout({ children }) {
             </button>
             <div className="flex items-center gap-4 ml-auto h-full">
               <span className="text-sm text-gray-600 hidden sm:inline flex items-center h-full">Welcome back!</span>
-              <Link
-                href="/"
-                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors h-full"
-              >
-                Course
-              </Link>
             </div>
           </div>
         </header>

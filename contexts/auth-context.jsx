@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setUser(null)
-    router.push('/')
+    router.push('/login')
   }
 
   const resetPasswordRequest = async (email) => {

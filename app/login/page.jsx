@@ -20,7 +20,7 @@ export default function LoginPage() {
   useEffect(() => {
     // Redirect if already logged in
     if (isAuthenticated) {
-      router.push('/')
+      router.push('/dashboard')
     }
   }, [isAuthenticated, router])
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
     const result = await login(email, password)
     
     if (result.success) {
-      router.push('/')
+      router.push('/dashboard')
     } else {
       setError(result.error || 'Login failed. Please check your credentials.')
     }
