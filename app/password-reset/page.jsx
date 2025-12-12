@@ -22,7 +22,7 @@ function PasswordResetContent() {
   useEffect(() => {
     // Redirect if already logged in
     if (isAuthenticated) {
-      router.push('/')
+      router.push('/dashboard')
     }
 
     // Get token from URL (required for password reset)

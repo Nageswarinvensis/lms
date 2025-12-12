@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
-import { Mail, Lock } from 'lucide-react'
+import { Mail, Lock, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import Link from 'next/link'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -14,15 +15,15 @@ export default function LoginPage() {
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login, isAuthenticated } = useAuth()
+  const { login, isAuthenticated, loading: authLoading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    // Redirect if already logged in
-    if (isAuthenticated) {
+    // Redirect if already logged in (wait for auth to finish loading)
+    if (!authLoading && isAuthenticated) {
       router.push('/dashboard')
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, authLoading, router])
 
   // Email validation function
   const validateEmail = (email) => {
@@ -89,7 +90,17 @@ export default function LoginPage() {
     const result = await login(email, password)
     
     if (result.success) {
-      router.push('/dashboard')
+      // Check if user has two-factor authentication enabled
+      const userData = result.data?.user
+      if (userData?.two_fa === true) {
+        // Store email temporarily for OTP verification
+        sessionStorage.setItem('pendingLoginEmail', email)
+        // Redirect to OTP login page
+        router.push('/login/otp')
+      } else {
+        // Normal login - go to dashboard
+        router.push('/dashboard')
+      }
     } else {
       setError(result.error || 'Login failed. Please check your credentials.')
     }
@@ -97,6 +108,16 @@ export default function LoginPage() {
     setLoading(false)
   }
 
+  // Show loading while checking authentication
+  if (authLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+        <div className="text-gray-600">Loading...</div>
+      </div>
+    )
+  }
+
+  // Redirect if already authenticated
   if (isAuthenticated) {
     return null // Will redirect
   }
@@ -115,7 +136,7 @@ export default function LoginPage() {
               className="h-auto mx-auto max-w-[140px] sm:max-w-[156px]"
             />
           </div>
-          <p className="text-sm text-gray-600">Customer Portal</p>
+         
         </div>
 
         {/* Form */}
@@ -218,6 +239,25 @@ export default function LoginPage() {
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </Button>
+
+          {/* Divider */}
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-300"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="px-2 bg-white text-gray-500">Or</span>
+            </div>
+          </div>
+
+          {/* OTP Login Link */}
+          <Link
+            href="/login/otp"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            <Shield className="h-4 w-4" />
+            <span>Login with OTP</span>
+          </Link>
         </form>
       </div>
     </div>

@@ -1,16 +1,569 @@
 'use client'
 
+import { useState, useEffect } from 'react'
+import { useAuth } from '@/contexts/auth-context'
+import { User, Mail, Phone, MapPin, Save, Loader2, Bell, Shield, Lock } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Toast, useToast } from '@/components/ui/toast'
+
 export default function SettingsPage() {
+  const { user, updateProfile, updateNotifications, updateTwoFA, changePassword, logout } = useAuth()
+  const { toast, showToast, hideToast } = useToast()
+  
+  // Profile form states
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileSuccess, setProfileSuccess] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  
+  // Notification preferences states
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true)
+  const [notificationLoading, setNotificationLoading] = useState(false)
+  const [notificationError, setNotificationError] = useState('')
+  
+  // Security states
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false)
+  const [twoFALoading, setTwoFALoading] = useState(false)
+  const [passwordLoading, setPasswordLoading] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  })
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    address: ''
+  })
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        address: user.address || ''
+      })
+      // Set notification preferences from user data
+      setNotificationsEnabled(user.notifications_enabled !== false)
+      setTwoFAEnabled(user.two_fa === true)
+    }
+  }, [user])
+
+  const handleProfileChange = (e) => {
+    const { name, value } = e.target
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+    // Clear messages when user types
+    if (profileError) setProfileError('')
+    if (profileSuccess) setProfileSuccess(false)
+  }
+
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target
+    setPasswordData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+    if (passwordError) setPasswordError('')
+    if (passwordSuccess) setPasswordSuccess(false)
+  }
+
+  const handleProfileSubmit = async (e) => {
+    e.preventDefault()
+    setProfileLoading(true)
+    setProfileError('')
+    setProfileSuccess(false)
+
+    // Validation
+    if (!formData.name.trim()) {
+      setProfileError('Name is required')
+      setProfileLoading(false)
+      return
+    }
+
+    try {
+      // Call updateProfile from auth context
+      const result = await updateProfile(formData)
+      
+      if (result.success) {
+        setProfileSuccess(true)
+        setTimeout(() => setProfileSuccess(false), 3000)
+      } else {
+        setProfileError(result.error || 'Failed to update profile')
+      }
+    } catch (err) {
+      setProfileError('An error occurred while updating your profile')
+      console.error('Profile update error:', err)
+    } finally {
+      setProfileLoading(false)
+    }
+  }
+
+  const handleNotificationToggle = async () => {
+    const newValue = !notificationsEnabled
+    setNotificationLoading(true)
+    setNotificationError('')
+
+    try {
+      const result = await updateNotifications(newValue)
+      
+      if (result.success) {
+        setNotificationsEnabled(newValue)
+        // Show toast notification
+        showToast(
+          newValue 
+            ? 'Notification preferences enabled' 
+            : 'Notification preferences disabled',
+          'success',
+          3000
+        )
+      } else {
+        setNotificationError(result.error || 'Failed to update notification preferences')
+        showToast(result.error || 'Failed to update notification preferences', 'error', 4000)
+      }
+    } catch (err) {
+      const errorMsg = 'Failed to update notification preferences'
+      setNotificationError(errorMsg)
+      showToast(errorMsg, 'error', 4000)
+      console.error('Notification update error:', err)
+    } finally {
+      setNotificationLoading(false)
+    }
+  }
+
+  const handleTwoFAToggle = async () => {
+    const newValue = !twoFAEnabled
+    setTwoFALoading(true)
+
+    try {
+      const result = await updateTwoFA(newValue)
+      
+      if (result.success) {
+        setTwoFAEnabled(newValue)
+        // Show toast notification
+        showToast(
+          newValue 
+            ? 'Two-factor authentication enabled' 
+            : 'Two-factor authentication disabled',
+          'success',
+          3000
+        )
+      } else {
+        console.error('Two-FA update error:', result.error)
+        // Revert toggle on error
+        setTwoFAEnabled(!newValue)
+        showToast(result.error || 'Failed to update two-factor authentication', 'error', 4000)
+      }
+    } catch (err) {
+      console.error('Two-FA update error:', err)
+      // Revert toggle on error
+      setTwoFAEnabled(!newValue)
+      showToast('Failed to update two-factor authentication', 'error', 4000)
+    } finally {
+      setTwoFALoading(false)
+    }
+  }
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault()
+    setPasswordLoading(true)
+    setPasswordError('')
+
+    // Trim all password values to remove whitespace
+    const currentPassword = passwordData.currentPassword?.trim() || ''
+    const newPassword = passwordData.newPassword?.trim() || ''
+    const confirmPassword = passwordData.confirmPassword?.trim() || ''
+
+    // Validation
+    if (!currentPassword) {
+      setPasswordError('Current password is required')
+      setPasswordLoading(false)
+      return
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters long')
+      setPasswordLoading(false)
+      return
+    }
+
+    if (!confirmPassword) {
+      setPasswordError('Please confirm your new password')
+      setPasswordLoading(false)
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirm password do not match')
+      setPasswordLoading(false)
+      return
+    }
+
+    // Check if new password is different from current password
+    if (currentPassword === newPassword) {
+      setPasswordError('New password must be different from current password')
+      setPasswordLoading(false)
+      return
+    }
+
+    try {
+      const result = await changePassword(currentPassword, newPassword, confirmPassword)
+      
+      if (result.success) {
+        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' })
+        // Show toast notification
+        showToast('Password updated successfully', 'success', 2000)
+        
+        // Option 1: Logout after password change (RECOMMENDED for security)
+        // This ensures the user verifies their new password works
+        // and prevents issues if the backend invalidates the session token
+        setTimeout(async () => {
+          await logout()
+        }, 2000)
+        
+        // Option 2: Keep user logged in (Alternative - comment out Option 1 and use this)
+        // Uncomment below if you want to keep the user logged in after password change
+        // Note: Make sure your backend doesn't invalidate the session token after password change
+        // setTimeout(() => {
+        //   setPasswordSuccess(false)
+        // }, 3000)
+      } else {
+        setPasswordError(result.error || 'Failed to update password')
+        showToast(result.error || 'Failed to update password', 'error', 4000)
+      }
+    } catch (err) {
+      setPasswordError('Failed to update password')
+      console.error('Password update error:', err)
+    } finally {
+      setPasswordLoading(false)
+    }
+  }
+
   return (
-    <div className="container mx-auto px-6 py-5">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Settings</h1>
-        <p className="text-gray-600">Manage your account settings and preferences</p>
+    <>
+      {/* Toast Notification */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          duration={toast.duration}
+          onClose={hideToast}
+        />
+      )}
+      
+      <div className="px-4 sm:px-5 lg:px-6 py-4 sm:py-5">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Account Settings</h1>
+        <p className="text-base text-gray-600 dark:text-gray-400">Manage your account preferences and security</p>
       </div>
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
-        <p className="text-gray-600">Settings page coming soon</p>
+
+      <div className="space-y-6">
+        {/* Profile Information Section */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
+                <User className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+                Profile Information
+              </h2>
+            </div>
+
+            <form onSubmit={handleProfileSubmit} className="space-y-5">
+              {/* Success Message */}
+              {profileSuccess && (
+                <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 px-4 py-3 rounded-lg">
+                  Profile updated successfully!
+                </div>
+              )}
+
+              {/* Error Message */}
+              {profileError && (
+                <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg">
+                  {profileError}
+                </div>
+              )}
+
+              {/* Full Name Field */}
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleProfileChange}
+                  required
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                  placeholder="John Doe"
+                />
+              </div>
+
+              {/* Email Field */}
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleProfileChange}
+                    required
+                    disabled
+                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 cursor-not-allowed focus:outline-none"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Email cannot be changed</p>
+              </div>
+
+              {/* Phone Field */}
+              <div>
+                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Phone
+                </label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleProfileChange}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                  placeholder="+1 (555) 123-4567"
+                />
+              </div>
+
+              {/* Address Field */}
+              <div>
+                <label htmlFor="address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Address
+                </label>
+                <textarea
+                  id="address"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleProfileChange}
+                  rows={3}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
+                  placeholder="Enter your address"
+                />
+              </div>
+
+              {/* Submit Button */}
+              <div className="flex justify-end pt-4">
+                <Button
+                  type="submit"
+                  disabled={profileLoading}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {profileLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      Save Changes
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Notification Preferences Section */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
+                <Bell className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+                Notification Preferences
+              </h2>
+            </div>
+
+            {/* Error Message */}
+            {notificationError && (
+              <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg">
+                {notificationError}
+              </div>
+            )}
+
+            {/* Email Notifications Toggle */}
+            <div className="flex items-center justify-between py-3">
+              <div className="flex-1">
+                <label htmlFor="email-notifications" className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                  Email Notifications
+                </label>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Receive updates about courses and orders</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleNotificationToggle}
+                disabled={notificationLoading}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                  notificationsEnabled ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
+                } ${notificationLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    notificationsEnabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Security Section */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
+                <Shield className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+                Security
+              </h2>
+            </div>
+
+            {/* Two-Factor Authentication Toggle */}
+            <div className="flex items-center justify-between py-3 mb-6 pb-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex-1">
+                <label htmlFor="two-fa" className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                  Two-Factor Authentication
+                </label>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Add an extra layer of security</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleTwoFAToggle}
+                disabled={twoFALoading}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                  twoFAEnabled ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
+                } ${twoFALoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    twoFAEnabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Change Password Form */}
+            <div>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">Change Password</h3>
+              
+              <form onSubmit={handlePasswordSubmit} className="space-y-5">
+                {/* Error Message */}
+                {passwordError && (
+                  <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg">
+                    {passwordError}
+                  </div>
+                )}
+
+                  {/* Current Password Field */}
+                  <div>
+                  <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Current Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                    <input
+                      type="password"
+                      id="currentPassword"
+                      name="currentPassword"
+                      value={passwordData.currentPassword}
+                      onChange={handlePasswordChange}
+                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                      placeholder="Minimum 6 characters"
+                    />
+                  </div>
+                </div>
+
+                {/* New Password Field */}
+                <div>
+                  <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                    <input
+                      type="password"
+                      id="newPassword"
+                      name="newPassword"
+                      value={passwordData.newPassword}
+                      onChange={handlePasswordChange}
+                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                      placeholder="Minimum 6 characters"
+                    />
+                  </div>
+                </div>
+
+                {/* Confirm New Password Field */}
+                <div>
+                  <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                    <input
+                      type="password"
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      value={passwordData.confirmPassword}
+                      onChange={handlePasswordChange}
+                      className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                      placeholder="Re-enter new password"
+                    />
+                  </div>
+                  {/* Real-time password match indicator */}
+                  {passwordData.newPassword && passwordData.confirmPassword && (
+                    <p className={`mt-1 text-xs ${
+                      passwordData.newPassword.trim() === passwordData.confirmPassword.trim() 
+                        ? 'text-green-600 dark:text-green-400' 
+                        : 'text-red-600 dark:text-red-400'
+                    }`}>
+                      {passwordData.newPassword.trim() === passwordData.confirmPassword.trim() 
+                        ? '✓ Passwords match' 
+                        : '✗ Passwords do not match'}
+                    </p>
+                  )}
+                </div>
+
+                {/* Update Password Button */}
+                <div className="flex justify-end pt-2">
+                  <Button
+                    type="submit"
+                    disabled={passwordLoading}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {passwordLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      'Update Password'
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+    </>
   )
 }
 

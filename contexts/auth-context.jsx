@@ -29,35 +29,35 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     try {
-      // TODO: Replace with actual API call
-      // Uncomment below and import from '@/lib/api'
-      // const result = await loginAPI(email, password)
-      // if (result.success) {
-      //   localStorage.setItem('token', result.data.token)
-      //   localStorage.setItem('user', JSON.stringify(result.data.user))
-      //   setUser(result.data.user)
-      // }
-      // return result
+      // Always use API - no mock data
+      const { loginAPI } = await import('@/lib/api')
+      const result = await loginAPI(email, password)
       
-      // Static mock response for now
-      const mockResponse = {
-        token: 'mock-jwt-token-' + Date.now(),
-        user: {
-          id: '1',
-          email: email,
-          name: 'John Doe',
+      if (result.success) {
+        const userData = result.data.user
+        
+        // Check if two-factor authentication is enabled
+        if (userData.two_fa === true) {
+          // For two-factor auth: don't store token yet, wait for OTP verification
+          // Store email for OTP verification (token will come from verify_otp endpoint)
+          sessionStorage.setItem('pendingLoginEmail', email)
+          // Store two_fa status
+          localStorage.setItem('two_fa', 'true')
+          // Don't update user state - will be updated after OTP verification
+        } else {
+          // Normal login - store token and user data
+          localStorage.setItem('token', result.data.token)
+          localStorage.setItem('user', JSON.stringify(userData))
+          setUser(userData)
+          // Remove two_fa flag if exists
+          localStorage.removeItem('two_fa')
         }
       }
-
-      // Store in localStorage
-      localStorage.setItem('token', mockResponse.token)
-      localStorage.setItem('user', JSON.stringify(mockResponse.user))
-      setUser(mockResponse.user)
       
-      return { success: true, data: mockResponse }
+      return result
     } catch (error) {
       console.error('Login error:', error)
-      return { success: false, error: error.message }
+      return { success: false, error: error.message || 'Login failed' }
     }
   }
 
@@ -68,8 +68,13 @@ export function AuthProvider({ children }) {
     //   await logoutAPI(token) // Import from '@/lib/api'
     // }
     
+    // Clear all auth data including two_fa and sessionStorage
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    localStorage.removeItem('two_fa')
+    sessionStorage.removeItem('pendingLoginToken')
+    sessionStorage.removeItem('pendingLoginUser')
+    sessionStorage.removeItem('pendingLoginEmail')
     setUser(null)
     router.push('/login')
   }
@@ -98,29 +103,188 @@ export function AuthProvider({ children }) {
         return { success: false, error: 'Password must be at least 6 characters long' }
       }
 
-      // Use API call - import from '@/lib/api'
-      // For now, check if API is enabled via environment variable
-      const useAPI = process.env.NEXT_PUBLIC_USE_API === 'true'
+      // Always use API - no need for environment variable check
+      const { passwordResetAPI } = await import('@/lib/api')
+      const result = await passwordResetAPI(token, password, confirmPassword)
       
-      if (useAPI) {
-        // Dynamic import to avoid issues if API file doesn't exist
-        const { passwordResetAPI } = await import('@/lib/api')
-        const result = await passwordResetAPI(token, password, confirmPassword)
-        
-        // Don't auto-login after password reset - user should login manually
-        // Return success result for the page to handle redirect
-        return result
-      }
-      
-      // Static mock response - no auto-login, user will be redirected to login page
-      // Remove this when backend API is ready
-      return { 
-        success: true, 
-        message: 'Password reset successful'
-      }
+      // Don't auto-login after password reset - user should login manually
+      // Return success result for the page to handle redirect
+      return result
     } catch (error) {
       console.error('Password reset error:', error)
       return { success: false, error: error.message }
+    }
+  }
+
+  const updateProfile = async (profileData) => {
+    try {
+      const { updateProfileAPI } = await import('@/lib/api')
+      const token = localStorage.getItem('token')
+      
+      if (!token) {
+        return { success: false, error: 'Not authenticated' }
+      }
+
+      const result = await updateProfileAPI(token, profileData)
+      
+      if (result.success && result.customer) {
+        // Update user data in localStorage and state
+        localStorage.setItem('user', JSON.stringify(result.customer))
+        setUser(result.customer)
+        return {
+          success: true,
+          message: result.message || 'Profile updated successfully',
+          customer: result.customer
+        }
+      }
+      
+      return result
+    } catch (error) {
+      console.error('Profile update error:', error)
+      return { success: false, error: error.message || 'Failed to update profile' }
+    }
+  }
+
+  const updateNotifications = async (enabled) => {
+    try {
+      const { updateNotificationsAPI } = await import('@/lib/api')
+      const token = localStorage.getItem('token')
+      
+      if (!token) {
+        return { success: false, error: 'Not authenticated' }
+      }
+
+      const result = await updateNotificationsAPI(token, enabled)
+      
+      if (result.success && result.customer) {
+        // Update user data in localStorage and state
+        localStorage.setItem('user', JSON.stringify(result.customer))
+        setUser(result.customer)
+        return {
+          success: true,
+          message: result.message || 'Notification preferences updated successfully',
+          customer: result.customer
+        }
+      }
+      
+      return result
+    } catch (error) {
+      console.error('Update notifications error:', error)
+      return { success: false, error: error.message || 'Failed to update notifications' }
+    }
+  }
+
+  const updateTwoFA = async (enabled) => {
+    try {
+      const { updateTwoFAAPI } = await import('@/lib/api')
+      const token = localStorage.getItem('token')
+      
+      if (!token) {
+        return { success: false, error: 'Not authenticated' }
+      }
+
+      const result = await updateTwoFAAPI(token, enabled)
+      
+      if (result.success && result.customer) {
+        // Update user data in localStorage and state
+        localStorage.setItem('user', JSON.stringify(result.customer))
+        setUser(result.customer)
+        // Store two_fa status
+        if (enabled) {
+          localStorage.setItem('two_fa', 'true')
+        } else {
+          localStorage.removeItem('two_fa')
+        }
+        return {
+          success: true,
+          message: result.message || 'Two-factor authentication updated successfully',
+          customer: result.customer
+        }
+      }
+      
+      return result
+    } catch (error) {
+      console.error('Update two-FA error:', error)
+      return { success: false, error: error.message || 'Failed to update two-factor authentication' }
+    }
+  }
+
+  const changePassword = async (currentPassword, newPassword, confirmPassword) => {
+    try {
+      const { changePasswordAPI } = await import('@/lib/api')
+      const token = localStorage.getItem('token')
+      
+      if (!token) {
+        return { success: false, error: 'Not authenticated' }
+      }
+
+      const result = await changePasswordAPI(token, currentPassword, newPassword, confirmPassword)
+      return result
+    } catch (error) {
+      console.error('Change password error:', error)
+      return { success: false, error: error.message || 'Failed to change password' }
+    }
+  }
+
+  const sendOTP = async (email) => {
+    try {
+      // Always use API - no mock data
+      const { sendOTPAPI } = await import('@/lib/api')
+      return await sendOTPAPI(email)
+    } catch (error) {
+      console.error('Send OTP error:', error)
+      return { success: false, error: error.message || 'Failed to send OTP' }
+    }
+  }
+
+  const loginWithOTP = async (email, otp) => {
+    try {
+      // Always use verify_otp endpoint (works for both two-factor auth and direct OTP login)
+      const { loginWithOTPAPI } = await import('@/lib/api')
+      const result = await loginWithOTPAPI(email, otp)
+      
+      if (result.success) {
+        // Store token and user data from verify_otp response
+        localStorage.setItem('token', result.data.token)
+        localStorage.setItem('user', JSON.stringify(result.data.user))
+        setUser(result.data.user)
+        
+        // Store two_fa status if enabled
+        if (result.data.user.two_fa === true) {
+          localStorage.setItem('two_fa', 'true')
+        } else {
+          localStorage.removeItem('two_fa')
+        }
+        
+        // Clear sessionStorage (clean up two-factor auth pending data if exists)
+        sessionStorage.removeItem('pendingLoginToken')
+        sessionStorage.removeItem('pendingLoginUser')
+        sessionStorage.removeItem('pendingLoginEmail')
+      }
+      
+      return result
+    } catch (error) {
+      console.error('Login with OTP error:', error)
+      return { success: false, error: error.message || 'Invalid OTP' }
+    }
+  }
+
+  const setPassword = async (token, password, passwordConfirmation) => {
+    try {
+      if (password !== passwordConfirmation) {
+        return { success: false, error: 'Passwords do not match' }
+      }
+
+      if (password.length < 6) {
+        return { success: false, error: 'Password must be at least 6 characters long' }
+      }
+
+      // Always use API - no need for environment variable check
+      const { setPasswordAPI } = await import('@/lib/api')
+      return await setPasswordAPI(token, password, passwordConfirmation)
+    } catch (error) {
+      console.error('Set password error:', error)
+      return { success: false, error: error.message || 'Failed to set password' }
     }
   }
 
@@ -132,6 +296,13 @@ export function AuthProvider({ children }) {
     logout,
     resetPasswordRequest,
     resetPassword,
+    updateProfile,
+    updateNotifications,
+    updateTwoFA,
+    changePassword,
+    sendOTP,
+    loginWithOTP,
+    setPassword,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

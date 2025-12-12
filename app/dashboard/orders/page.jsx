@@ -24,7 +24,7 @@ export default function OrdersPage() {
   ]
 
   return (
-    <div className="container mx-auto px-6 py-5">
+    <div className="px-4 sm:px-5 lg:px-6 py-5">
       <div className="mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Orders & Payments</h1>
         <p className="text-sm sm:text-base text-gray-600">Track your purchases and payment history</p>

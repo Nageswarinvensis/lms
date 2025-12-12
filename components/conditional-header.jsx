@@ -9,7 +9,7 @@ export function ConditionalHeader() {
   const { isAuthenticated, loading } = useAuth()
 
   // Don't show header on dashboard routes or auth pages
-  if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/password-reset')) {
+  if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/password-reset') || pathname?.startsWith('/set-password')) {
     return null
   }
 

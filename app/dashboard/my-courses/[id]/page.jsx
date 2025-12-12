@@ -61,7 +61,7 @@ export default function CourseDetailPage() {
   ]
 
   return (
-    <div className="container mx-auto px-6 py-5">
+    <div className="px-4 sm:px-5 lg:px-6 py-5">
       {/* Back Link */}
       <Link
         href="/dashboard/my-courses"

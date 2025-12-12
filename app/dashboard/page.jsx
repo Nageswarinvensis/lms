@@ -1,12 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { BookOpen, Calendar, DollarSign, Gift, Wallet, Users } from 'lucide-react'
+import { BookOpen, Calendar, Clock, DollarSign, Gift, Wallet, Users } from 'lucide-react'
 
 export default function DashboardPage() {
 
   return (
-    <div className="container mx-auto px-4 sm:px-5 lg:px-6 py-4 sm:py-5">
+    <div className="px-4 sm:px-5 lg:px-6 py-4 sm:py-5">
       <div className="mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Dashboard</h1>
         <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Welcome to your learning portal</p>
@@ -113,31 +113,34 @@ export default function DashboardPage() {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 sm:p-6">
           <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Active Courses</h2>
           <div className="space-y-4">
-            <div>
-              <div className="flex justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">AWS Solutions Architect Associate</span>
-                <span className="text-sm text-gray-600 dark:text-gray-400">20%</span>
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 mb-2">AWS Solutions Architect Associate</h3>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Progress</span>
+                <span className="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400">20%</span>
               </div>
-              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                <div className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full" style={{ width: '20%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Project Management Professional (PMP)</span>
-                <span className="text-sm text-gray-600 dark:text-gray-400">45%</span>
-              </div>
-              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                <div className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full" style={{ width: '45%' }}></div>
+              <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all" style={{ width: '20%' }}></div>
               </div>
             </div>
-            <div>
-              <div className="flex justify-between mb-2">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Agile & Scrum Master Certification</span>
-                <span className="text-sm text-gray-600 dark:text-gray-400">75%</span>
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 mb-2">Project Management Professional (PMP)</h3>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Progress</span>
+                <span className="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400">45%</span>
               </div>
-              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                <div className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full" style={{ width: '75%' }}></div>
+              <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all" style={{ width: '45%' }}></div>
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 mb-2">Agile & Scrum Master Certification</h3>
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Progress</span>
+                <span className="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400">75%</span>
+              </div>
+              <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all" style={{ width: '75%' }}></div>
               </div>
             </div>
           </div>
@@ -147,41 +150,41 @@ export default function DashboardPage() {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 sm:p-6">
           <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Upcoming Classes</h2>
           <div className="space-y-4">
-            <div className="border-l-4 border-blue-500 dark:border-blue-400 pl-3 sm:pl-4">
-              <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-gray-100 mb-2">Project Management Professional (PMP)</h3>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-                <span className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 mb-2">Project Management Professional (PMP)</h3>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
                   <span className="break-words">26/11/2025, 12:50:51</span>
                 </span>
-                <span className="flex items-center gap-1">
-                  <span>⏱</span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
                   120 minutes
                 </span>
               </div>
             </div>
-            <div className="border-l-4 border-blue-500 pl-3 sm:pl-4">
-              <h3 className="font-semibold text-sm sm:text-base text-gray-900 mb-2">Agile & Scrum Master Certification</h3>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600">
-                <span className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 mb-2">Agile & Scrum Master Certification</h3>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
                   <span className="break-words">29/11/2025, 12:50:51</span>
                 </span>
-                <span className="flex items-center gap-1">
-                  <span>⏱</span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
                   90 minutes
                 </span>
               </div>
             </div>
-            <div className="border-l-4 border-blue-500 pl-3 sm:pl-4">
-              <h3 className="font-semibold text-sm sm:text-base text-gray-900 mb-2">AWS Solutions Architect Associate</h3>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600">
-                <span className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+              <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 mb-2">AWS Solutions Architect Associate</h3>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
                   <span className="break-words">01/12/2025, 12:50:51</span>
                 </span>
-                <span className="flex items-center gap-1">
-                  <span>⏱</span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
                   180 minutes
                 </span>
               </div>

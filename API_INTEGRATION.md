@@ -46,7 +46,71 @@ NEXT_PUBLIC_API_BASE_URL=http://your-api-domain.com/api
 
 ---
 
-### 2. Password Reset Request
+### 2. Send OTP (for OTP Login)
+
+**Endpoint:** `POST /auth/send-otp`
+
+**Request Body:**
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Success Response (200):**
+```json
+{
+  "message": "OTP sent to email",
+  "success": true
+}
+```
+
+**Error Response (400/404):**
+```json
+{
+  "message": "Email not found",
+  "error": "USER_NOT_FOUND"
+}
+```
+
+---
+
+### 3. Login with OTP
+
+**Endpoint:** `POST /auth/login-otp`
+
+**Request Body:**
+```json
+{
+  "email": "user@example.com",
+  "otp": "123456"
+}
+```
+
+**Success Response (200):**
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "1",
+    "email": "user@example.com",
+    "name": "John Doe",
+    "role": "user"
+  }
+}
+```
+
+**Error Response (401/400):**
+```json
+{
+  "message": "Invalid or expired OTP",
+  "error": "INVALID_OTP"
+}
+```
+
+---
+
+### 4. Password Reset Request
 
 **Endpoint:** `POST /auth/password-reset-request`
 
@@ -75,7 +139,47 @@ NEXT_PUBLIC_API_BASE_URL=http://your-api-domain.com/api
 
 ---
 
-### 3. Password Reset
+### 5. Set Password (Initial Password Setup)
+
+**Endpoint:** `POST /lms/api/v1/customers/set_password?token=<token>`
+
+**Query Parameters:**
+- `token` (required) - Token from email link
+
+**Request Body:**
+```json
+{
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+```
+
+**Success Response (200):**
+```json
+{
+  "message": "Password set successfully"
+}
+```
+
+**Error Response (400/401):**
+```json
+{
+  "message": "Invalid or expired token",
+  "error": "INVALID_TOKEN"
+}
+```
+
+**Validation Error (400):**
+```json
+{
+  "message": "Passwords do not match",
+  "error": "VALIDATION_ERROR"
+}
+```
+
+---
+
+### 6. Password Reset
 
 **Endpoint:** `POST /auth/password-reset`
 
@@ -127,7 +231,7 @@ NEXT_PUBLIC_API_BASE_URL=http://your-api-domain.com/api
 
 ---
 
-### 4. Logout
+### 7. Logout
 
 **Endpoint:** `POST /auth/logout`
 
@@ -150,7 +254,7 @@ Authorization: Bearer <token>
 
 ---
 
-### 5. Verify Token
+### 8. Verify Token
 
 **Endpoint:** `GET /auth/verify`
 
@@ -184,7 +288,7 @@ Authorization: Bearer <token>
 
 ## Dashboard Endpoints (Optional)
 
-### 6. Get Dashboard Data
+### 9. Get Dashboard Data
 
 **Endpoint:** `GET /dashboard`
 
@@ -225,7 +329,7 @@ Authorization: Bearer <token>
 
 ---
 
-### 7. Get My Courses
+### 10. Get My Courses
 
 **Endpoint:** `GET /dashboard/my-courses`
 
@@ -257,7 +361,7 @@ Authorization: Bearer <token>
 
 ---
 
-### 8. Get My Training
+### 11. Get My Training
 
 **Endpoint:** `GET /dashboard/my-training`
 
@@ -290,7 +394,7 @@ Authorization: Bearer <token>
 
 ---
 
-### 9. Get Orders
+### 12. Get Orders
 
 **Endpoint:** `GET /dashboard/orders`
 

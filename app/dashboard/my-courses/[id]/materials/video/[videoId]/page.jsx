@@ -27,7 +27,7 @@ export default function VideoPlayerPage() {
   const video = videoMaterials[videoId] || videoMaterials['2']
 
   return (
-    <div className="container mx-auto px-6 py-5">
+    <div className="px-4 sm:px-5 lg:px-6 py-5">
       {/* Back Link */}
       <Link
         href={`/dashboard/my-courses/${courseId}`}
