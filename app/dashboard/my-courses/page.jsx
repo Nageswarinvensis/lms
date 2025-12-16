@@ -1,46 +1,87 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { BookOpen, Clock, Calendar } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/contexts/auth-context'
+
+// Fallback demo data - shown immediately while API loads
+const fallbackCourses = [
+  {
+    id: 1,
+    title: 'AWS Solutions Architect Associate',
+    description: 'Master AWS cloud services, architecture best practices, and prepare for the AWS Solutions Architect certification exam.',
+    duration: '32h',
+    daysLeft: 350,
+    progress: 20,
+    status: 'active',
+    image: 'https://alpha.invensislearning.com/storage/new_service_banners/pmp.webp'
+  },
+  {
+    id: 2,
+    title: 'Project Management Professional (PMP)',
+    description: 'Comprehensive PMP certification training covering PMBOK Guide principles, project lifecycle, and best practices for professional project managers.',
+    duration: '40h',
+    daysLeft: 335,
+    progress: 45,
+    status: 'active',
+    image: 'https://alpha.invensislearning.com/storage/new_service_banners/pmp.webp'
+  },
+  {
+    id: 3,
+    title: 'Agile & Scrum Master Certification',
+    description: 'Learn agile methodologies and Scrum framework to become a certified Scrum Master and lead agile teams effectively.',
+    duration: '35h',
+    daysLeft: 320,
+    progress: 75,
+    status: 'active',
+    image: 'https://alpha.invensislearning.com/storage/new_service_banners/pmp.webp'
+  }
+]
 
 export default function MyCoursesPage() {
   const [activeTab, setActiveTab] = useState('all')
-  
-  const courses = [
-    {
-      id: 1,
-      title: 'AWS Solutions Architect Associate',
-      description: 'Master AWS cloud services, architecture best practices, and prepare for the AWS Solutions Architect certification exam.',
-      duration: '32h',
-      daysLeft: 350,
-      progress: 20,
-      status: 'active',
-      image: '/api/placeholder/400/250'
-    },
-    {
-      id: 2,
-      title: 'Project Management Professional (PMP)',
-      description: 'Comprehensive PMP certification training covering PMBOK Guide principles, project lifecycle, and best practices for professional project managers.',
-      duration: '40h',
-      daysLeft: 335,
-      progress: 45,
-      status: 'active',
-      image: '/api/placeholder/400/250'
-    },
-    {
-      id: 3,
-      title: 'Agile & Scrum Master Certification',
-      description: 'Learn agile methodologies and Scrum framework to become a certified Scrum Master and lead agile teams effectively.',
-      duration: '35h',
-      daysLeft: 320,
-      progress: 75,
-      status: 'active',
-      image: '/api/placeholder/400/250'
+  // Initialize with fallback data immediately - no waiting for API
+  const [courses, setCourses] = useState(fallbackCourses)
+  const [loading, setLoading] = useState(false) // Start with false - data already loaded
+  const [error, setError] = useState(null)
+  const { isAuthenticated } = useAuth()
+
+  useEffect(() => {
+    // Try to fetch from API in background, but don't block UI
+    const fetchCoursesFromAPI = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        if (!token || !isAuthenticated) {
+          // Keep fallback data if not authenticated
+          return
+        }
+
+        const { getCoursesAPI } = await import('@/lib/api')
+        const result = await getCoursesAPI(token)
+
+        if (result.success && result.courses && result.courses.length > 0) {
+          // Only update if API returns real data
+          console.log('API returned courses, updating with real data')
+          setCourses(result.courses)
+        } else {
+          // API failed or returned empty, keep fallback data
+          console.log('API not ready or returned empty, using fallback demo data')
+        }
+      } catch (err) {
+        // Network error or API not ready - keep fallback data (already set)
+        console.log('API not available, using fallback demo data:', err.message)
+      }
     }
-  ]
+
+    // Fetch in background without blocking
+    if (isAuthenticated) {
+      fetchCoursesFromAPI()
+    }
+    // Don't wait for API - fallback data is already shown
+  }, [isAuthenticated])
 
   // Filter courses based on active tab
   const filteredCourses = courses.filter(course => {
@@ -81,12 +122,32 @@ export default function MyCoursesPage() {
         </div>
       </div>
 
+      {/* Error Message */}
+      {error && (
+        <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4">
+          <p className="text-red-700 text-sm">{error}</p>
+        </div>
+      )}
+
+      {/* Loading State */}
+      {loading && (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-gray-600">Loading courses...</div>
+        </div>
+      )}
+
       {/* Courses Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        {filteredCourses.map((course) => (
+      {!loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {filteredCourses.map((course) => (
           <div key={course.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow">
             {/* Course Image */}
-            <div className="relative h-40 sm:h-48 bg-gradient-to-br from-blue-400 to-blue-600">
+            <div className="relative h-40 sm:h-48 w-full overflow-hidden">
+              <img 
+                src={course.image} 
+                alt={course.title}
+                className="w-full h-full object-cover"
+              />
               <div className="absolute top-3 right-3">
                 <span className="bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded">
                   {course.status}
@@ -135,7 +196,15 @@ export default function MyCoursesPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!loading && !error && filteredCourses.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-gray-600">No courses found</p>
+        </div>
+      )}
     </div>
   )
 }

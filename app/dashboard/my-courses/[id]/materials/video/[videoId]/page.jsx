@@ -10,17 +10,19 @@ export default function VideoPlayerPage() {
   const videoId = params.videoId
 
   // Sample video data - in real app, fetch from API
-  // Using Invensis Learning YouTube videos
+  // Using Invensis Learning PMP YouTube video
   const videoMaterials = {
     '2': {
       title: 'PMP Certification Training',
-      description: 'Invensis Learning PMP certification training video',
-      videoId: 'jJv0YVqJq0E' // Invensis Learning - PMP Certification Training
+      description: 'PMP Certification Training Course',
+      // Invensis Learning PMP Certification Training video
+      videoId: 't2g4hQxHjC4'
     },
     '4': {
       title: 'PMP Exam Preparation',
-      description: 'Complete guide to PMP exam preparation and study tips',
-      videoId: 'jJv0YVqJq0E' // Invensis Learning - PMP Certification Training
+      description: 'PMP Certification Training Course',
+      // Invensis Learning PMP Certification Training video
+      videoId: 't2g4hQxHjC4'
     }
   }
 
