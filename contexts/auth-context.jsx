@@ -11,20 +11,76 @@ export function AuthProvider({ children }) {
   const router = useRouter()
 
   useEffect(() => {
-    // Check localStorage on mount
-    const storedUser = localStorage.getItem('user')
-    const storedToken = localStorage.getItem('token')
-    
-    if (storedUser && storedToken) {
-      try {
-        setUser(JSON.parse(storedUser))
-      } catch (e) {
-        console.error('Error parsing user data:', e)
-        localStorage.removeItem('user')
-        localStorage.removeItem('token')
+    const loadSession = () => {
+      // Check for tenant-specific session (multi-tenant support)
+      const activeTenant = localStorage.getItem('active_tenant')
+      if (activeTenant) {
+        const tenantSessionKey = `lms_session_${activeTenant}`
+        const tenantSession = localStorage.getItem(tenantSessionKey)
+        if (tenantSession) {
+          try {
+            const sessionData = JSON.parse(tenantSession)
+            // Use tenant session data
+            localStorage.setItem('token', sessionData.token)
+            const userData = {
+              id: sessionData.id,
+              email: sessionData.email,
+              name: sessionData.name,
+              tenantDomain: sessionData.tenantDomain,
+            }
+            localStorage.setItem('user', JSON.stringify(userData))
+            setUser(userData)
+            setLoading(false)
+            console.log('✅ [LMS] Session loaded from tenant:', activeTenant)
+            return true
+          } catch (e) {
+            console.error('Error parsing tenant session:', e)
+          }
+        }
       }
+      
+      // Fallback: Check legacy localStorage format
+      const storedUser = localStorage.getItem('user')
+      const storedToken = localStorage.getItem('token')
+      
+      if (storedUser && storedToken) {
+        try {
+          const userData = JSON.parse(storedUser)
+          setUser(userData)
+          setLoading(false)
+          console.log('✅ [LMS] Session loaded from legacy format')
+          return true
+        } catch (e) {
+          console.error('Error parsing user data:', e)
+          localStorage.removeItem('user')
+          localStorage.removeItem('token')
+        }
+      }
+      
+      setLoading(false)
+      console.log('⚠️ [LMS] No session found')
+      return false
     }
-    setLoading(false)
+    
+    // Listen for SSO session creation event
+    const handleSSOSession = (event) => {
+      console.log('🔵 [LMS] SSO session event received:', event.detail)
+      const userData = event.detail
+      setUser(userData)
+      setLoading(false)
+      // Also update localStorage
+      localStorage.setItem('user', JSON.stringify(userData))
+    }
+    
+    window.addEventListener('sso-session-created', handleSSOSession)
+    
+    // Load session on mount
+    loadSession()
+    
+    // Cleanup
+    return () => {
+      window.removeEventListener('sso-session-created', handleSSOSession)
+    }
   }, [])
 
   const login = async (email, password) => {
@@ -68,15 +124,27 @@ export function AuthProvider({ children }) {
     //   await logoutAPI(token) // Import from '@/lib/api'
     // }
     
-    // Clear all auth data including two_fa and sessionStorage
+    // Clear all LMS auth data
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem('two_fa')
+    localStorage.removeItem('active_tenant')
+    
+    // Clear all tenant-specific sessions (multi-tenant support)
+    const tenantDomains = ['learning.com', 'pmp.com', 'prince2.com']
+    tenantDomains.forEach(tenantDomain => {
+      localStorage.removeItem(`lms_session_${tenantDomain}`)
+    })
+    
+    // Clear sessionStorage
     sessionStorage.removeItem('pendingLoginToken')
     sessionStorage.removeItem('pendingLoginUser')
     sessionStorage.removeItem('pendingLoginEmail')
+    
     setUser(null)
     router.push('/login')
+    
+    console.log('✅ [LMS] Logged out - all sessions cleared')
   }
 
   const resetPasswordRequest = async (email) => {
@@ -288,6 +356,47 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const refreshSession = () => {
+    console.log('🔄 [LMS] Refreshing session...')
+    // Refresh session from localStorage
+    const activeTenant = localStorage.getItem('active_tenant')
+    if (activeTenant) {
+      const tenantSessionKey = `lms_session_${activeTenant}`
+      const tenantSession = localStorage.getItem(tenantSessionKey)
+      if (tenantSession) {
+        try {
+          const sessionData = JSON.parse(tenantSession)
+          const userData = {
+            id: sessionData.id,
+            email: sessionData.email,
+            name: sessionData.name,
+            tenantDomain: sessionData.tenantDomain,
+          }
+          setUser(userData)
+          console.log('✅ [LMS] Session refreshed from tenant:', activeTenant, userData)
+          return
+        } catch (e) {
+          console.error('Error parsing tenant session:', e)
+        }
+      }
+    }
+    
+    // Fallback to legacy format
+    const storedUser = localStorage.getItem('user')
+    const storedToken = localStorage.getItem('token')
+    if (storedUser && storedToken) {
+      try {
+        const userData = JSON.parse(storedUser)
+        setUser(userData)
+        console.log('✅ [LMS] Session refreshed from legacy format:', userData)
+      } catch (e) {
+        console.error('Error parsing user data:', e)
+      }
+    } else {
+      console.warn('⚠️ [LMS] No session found in localStorage')
+    }
+  }
+
   const value = {
     user,
     loading,
@@ -303,6 +412,7 @@ export function AuthProvider({ children }) {
     sendOTP,
     loginWithOTP,
     setPassword,
+    refreshSession,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

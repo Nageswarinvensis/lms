@@ -40,8 +40,47 @@ export default function DashboardLayout({ children }) {
   const [notifications] = useState(3) // Mock notification count
 
   useEffect(() => {
+    // Only redirect to login if truly not authenticated
+    // Don't redirect if session exists in localStorage (auth context might be loading)
     if (!loading && !isAuthenticated) {
-      router.push('/login')
+      // Check localStorage directly - if session exists, don't redirect
+      const storedUser = localStorage.getItem('user')
+      const storedToken = localStorage.getItem('token')
+      const activeTenant = localStorage.getItem('active_tenant')
+      
+      // If session exists in localStorage, wait for auth context to update
+      if (storedUser && storedToken) {
+        console.log('🔵 [LMS] Session exists in localStorage, waiting for auth context to update...')
+        // Give auth context more time to load the session (up to 3 seconds)
+        const checkInterval = setInterval(() => {
+          if (isAuthenticated) {
+            clearInterval(checkInterval)
+          }
+        }, 100)
+        
+        setTimeout(() => {
+          clearInterval(checkInterval)
+          // If still not authenticated after 3 seconds, but session exists, don't redirect
+          // Auth context might be slow, but session is there
+        }, 3000)
+        
+        return
+      }
+      
+      // Also check tenant-specific session
+      if (activeTenant) {
+        const tenantSessionKey = `lms_session_${activeTenant}`
+        const tenantSession = localStorage.getItem(tenantSessionKey)
+        if (tenantSession) {
+          console.log('🔵 [LMS] Tenant session exists, waiting for auth context to update...')
+          // Same wait logic as above
+          return
+        }
+      }
+      
+      // No session found anywhere - redirect to login
+      console.log('❌ [LMS] No session found, redirecting to login')
+      router.replace('/login')
     }
   }, [isAuthenticated, loading, router])
 
