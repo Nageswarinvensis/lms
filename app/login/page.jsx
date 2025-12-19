@@ -258,6 +258,16 @@ export default function LoginPage() {
             <Shield className="h-4 w-4" />
             <span>Login with OTP</span>
           </Link>
+
+          {/* Signup Link */}
+          <div className="text-center pt-4">
+            <p className="text-sm text-gray-600">
+              Don't have an account?{' '}
+              <Link href="/signup" className="text-blue-600 hover:text-blue-500 font-medium">
+                Sign up
+              </Link>
+            </p>
+          </div>
         </form>
       </div>
     </div>

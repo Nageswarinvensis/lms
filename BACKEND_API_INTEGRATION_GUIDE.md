@@ -305,7 +305,7 @@ All API functions are already implemented. Here's where they are:
 - ✅ Nothing! All functions are ready
 - ✅ API base URL is configurable via `.env.local`:
   ```env
-  NEXT_PUBLIC_API_BASE_URL=http://10.80.5.82:3000
+  NEXT_PUBLIC_API_BASE_URL=http://10.80.7.222:3000
   ```
 
 ---
@@ -489,7 +489,7 @@ NEXT_PUBLIC_API_BASE_URL=http://10.80.5.82:3000
 ### Test 1: Get Courses
 
 ```bash
-curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses \
+curl -X GET http://10.80.7.222:3000/lms/api/v1/customers/courses \
   -H "Authorization: Bearer <your_token>" \
   -H "Content-Type: application/json"
 ```
@@ -501,7 +501,7 @@ curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses \
 ### Test 2: Get Course Details
 
 ```bash
-curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses/2 \
+curl -X GET http://10.80.7.222:3000/lms/api/v1/customers/courses/2 \
   -H "Authorization: Bearer <your_token>" \
   -H "Content-Type: application/json"
 ```
@@ -513,7 +513,7 @@ curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses/2 \
 ### Test 3: Get Course Materials
 
 ```bash
-curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses/2/materials \
+curl -X GET http://10.80.7.222:3000/lms/api/v1/customers/courses/2/materials \
   -H "Authorization: Bearer <your_token>" \
   -H "Content-Type: application/json"
 ```
@@ -525,7 +525,7 @@ curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses/2/materials \
 ### Test 4: Get PDF Access URL
 
 ```bash
-curl -X GET http://10.80.5.82:3000/lms/api/v1/customers/courses/2/materials/pdf/1/access \
+curl -X GET http://10.80.7.222:3000/lms/api/v1/customers/courses/2/materials/pdf/1/access \
   -H "Authorization: Bearer <your_token>" \
   -H "Content-Type: application/json"
 ```

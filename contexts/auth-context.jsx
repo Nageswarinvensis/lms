@@ -159,11 +159,17 @@ export function AuthProvider({ children }) {
   }
 
   const logout = async () => {
-    // TODO: Optional - call logout API for server-side session cleanup
-    // const token = localStorage.getItem('token')
-    // if (token) {
-    //   await logoutAPI(token) // Import from '@/lib/api'
-    // }
+    // Call logout API for server-side session cleanup
+    const token = localStorage.getItem('token')
+    if (token) {
+      try {
+        const { logoutAPI } = await import('@/lib/api')
+        await logoutAPI(token)
+      } catch (error) {
+        console.error('Logout API error:', error)
+        // Continue with local logout even if API call fails
+      }
+    }
     
     // Clear all LMS auth data
     localStorage.removeItem('token')
@@ -449,12 +455,24 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const register = async (customerData) => {
+    try {
+      const { registerAPI } = await import('@/lib/api')
+      const result = await registerAPI(customerData)
+      return result
+    } catch (error) {
+      console.error('Registration error:', error)
+      return { success: false, error: error.message || 'Registration failed' }
+    }
+  }
+
   const value = {
     user,
     loading,
     isAuthenticated: !!user,
     login,
     logout,
+    register,
     resetPasswordRequest,
     resetPassword,
     updateProfile,
