@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
+import { getSSOConfig } from '@/lib/sso-config'
 
-export default function SyncSessionPage() {
+function SyncSessionContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { refreshSession } = useAuth()
@@ -22,6 +23,116 @@ export default function SyncSessionPage() {
       isProcessing = true
       
       try {
+        // Get SSO mode from URL or auto-detect
+        const hostname = window.location.hostname;
+        const urlMode = searchParams.get('mode');
+        const ssoConfig = getSSOConfig(hostname);
+        const mode = urlMode || ssoConfig.mode;
+        
+        console.log('🔐 [LMS] SSO mode:', mode, ssoConfig);
+        
+        // Subdomain mode: Read cookie directly
+        if (mode === 'subdomain' || ssoConfig.isSubdomainMode) {
+          console.log('🍪 [LMS] Subdomain mode: Reading SSO cookie...');
+          
+          // Read SSO cookie
+          const cookies = document.cookie.split(';');
+          const ssoCookie = cookies.find(c => c.trim().startsWith('sso_session='));
+          
+          if (!ssoCookie) {
+            console.error('❌ [LMS] No SSO cookie found');
+            setStatus('No SSO session found. Redirecting to login...');
+            setTimeout(() => {
+              window.location.href = '/login';
+            }, 2000);
+            return;
+          }
+          
+          try {
+            const cookieValue = decodeURIComponent(ssoCookie.split('=')[1]);
+            const sessionData = JSON.parse(cookieValue);
+            
+            // Check if expired
+            if (sessionData.expires && new Date(sessionData.expires) < new Date()) {
+              console.error('❌ [LMS] SSO cookie expired');
+              setStatus('SSO session expired. Redirecting to login...');
+              setTimeout(() => {
+                window.location.href = '/login';
+              }, 2000);
+              return;
+            }
+            
+            console.log('✅ [LMS] SSO cookie found:', { 
+              tenant: sessionData.tenant,
+              email: sessionData.email 
+            });
+            
+            // Create session data from cookie
+            const lmsSessionData = {
+              id: sessionData.id,
+              email: sessionData.email,
+              name: sessionData.name,
+              token: sessionData.token || `sso_token_${sessionData.id}_${Date.now()}`,
+              tenantDomain: sessionData.domain || `${sessionData.tenant}.${ssoConfig.rootDomain}`,
+              loginTime: new Date().toISOString(),
+            };
+            
+            // Store tenant-specific session
+            const sessionKey = `lms_session_${lmsSessionData.tenantDomain}`;
+            localStorage.setItem(sessionKey, JSON.stringify(lmsSessionData));
+            
+            // Set active tenant
+            localStorage.setItem('active_tenant', lmsSessionData.tenantDomain);
+            
+            // Also store in legacy format for compatibility
+            localStorage.setItem('token', lmsSessionData.token);
+            localStorage.setItem('user', JSON.stringify({
+              id: lmsSessionData.id,
+              email: lmsSessionData.email,
+              name: lmsSessionData.name,
+              tenantDomain: lmsSessionData.tenantDomain,
+            }));
+            
+            console.log('✅ [LMS] Session created from cookie for tenant:', lmsSessionData.tenantDomain);
+            
+            // Refresh auth context
+            if (refreshSession) {
+              refreshSession();
+            }
+            
+            // Force update user state directly
+            const userData = {
+              id: lmsSessionData.id,
+              email: lmsSessionData.email,
+              name: lmsSessionData.name,
+              tenantDomain: lmsSessionData.tenantDomain,
+            };
+            
+            // Update state directly via window event
+            window.dispatchEvent(new CustomEvent('sso-session-created', { detail: userData }));
+            
+            setStatus('SSO successful! Redirecting to dashboard...');
+            
+            // Redirect to dashboard
+            setTimeout(() => {
+              console.log('✅ [LMS] Redirecting to dashboard');
+              window.location.href = '/dashboard';
+            }, 1000);
+            
+            return; // Exit early for subdomain mode
+          } catch (cookieError) {
+            console.error('❌ [LMS] Error parsing SSO cookie:', cookieError);
+            setStatus('Invalid SSO cookie. Redirecting to login...');
+            setTimeout(() => {
+              window.location.href = '/login';
+            }, 2000);
+            return;
+          }
+        }
+        
+        // Different-domain mode: Use token-based SSO (current implementation)
+        console.log('🔐 [LMS] Different-domain mode: Validating token...');
+        
         // SECURE: Get token from URL (no sensitive data in URL)
         const token = searchParams.get('token')
         
@@ -61,7 +172,7 @@ export default function SyncSessionPage() {
         }
         
         // Determine tenant app URL based on domain
-        // For development: learning.com:3001, pmp.com:3001, etc.
+        // For development: dynamically detect tenant port (if LMS is on 3001, tenant is on 3000)
         // For production: https://learning.com, https://pmp.com, etc.
         let tenantUrl
         if (process.env.NEXT_PUBLIC_TENANT_URL) {
@@ -69,9 +180,11 @@ export default function SyncSessionPage() {
           tenantUrl = process.env.NEXT_PUBLIC_TENANT_URL
         } else {
           // Development: construct URL from domain and port
+          // If LMS is on 3001, tenant is on 3000 (and vice versa)
           const protocol = window.location.protocol
-          const port = '3001' // Tenant app port in development
-          tenantUrl = `${protocol}//${tenantDomain}:${port}`
+          const currentPort = window.location.port
+          const tenantPort = currentPort === '3001' ? '3000' : (currentPort === '3000' ? '3001' : '3000')
+          tenantUrl = `${protocol}//${tenantDomain}:${tenantPort}`
         }
         
         console.log('🔐 [LMS] Validating token with tenant:', { 
@@ -236,7 +349,11 @@ export default function SyncSessionPage() {
           stack: error.stack,
           token: searchParams.get('token')?.substring(0, 8) + '...',
           domain: searchParams.get('domain'),
-          tenantUrl: searchParams.get('domain') ? `${window.location.protocol}//${searchParams.get('domain')}:3001` : 'unknown'
+          tenantUrl: searchParams.get('domain') ? (() => {
+            const currentPort = window.location.port
+            const tenantPort = currentPort === '3001' ? '3000' : (currentPort === '3000' ? '3001' : '3000')
+            return `${window.location.protocol}//${searchParams.get('domain')}:${tenantPort}`
+          })() : 'unknown'
         })
         setStatus(`SSO failed: ${errorMessage}. Redirecting to login...`)
         setTimeout(() => {
@@ -246,7 +363,7 @@ export default function SyncSessionPage() {
     }
 
     handleSSO()
-  }, []) // Only run once on mount
+  }, [searchParams, refreshSession]) // Include searchParams in dependencies
 
   return (
     <div className="flex items-center justify-center min-h-screen">
@@ -258,3 +375,17 @@ export default function SyncSessionPage() {
   )
 }
 
+export default function SyncSessionPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading SSO...</p>
+        </div>
+      </div>
+    }>
+      <SyncSessionContent />
+    </Suspense>
+  )
+}

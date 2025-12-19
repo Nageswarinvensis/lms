@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { getSSOConfig } from '@/lib/sso-config'
 
 const AuthContext = createContext(null)
 
@@ -12,6 +13,46 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const loadSession = () => {
+      // Check SSO mode
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+      const ssoConfig = getSSOConfig(hostname);
+      
+      // Subdomain mode: Try to read cookie first
+      if (ssoConfig.isSubdomainMode && typeof document !== 'undefined') {
+        const cookies = document.cookie.split(';');
+        const ssoCookie = cookies.find(c => c.trim().startsWith('sso_session='));
+        
+        if (ssoCookie) {
+          try {
+            const cookieValue = decodeURIComponent(ssoCookie.split('=')[1]);
+            const sessionData = JSON.parse(cookieValue);
+            
+            // Check if expired
+            if (!sessionData.expires || new Date(sessionData.expires) >= new Date()) {
+              const tenantDomain = sessionData.domain || `${sessionData.tenant}.${ssoConfig.rootDomain}`;
+              const userData = {
+                id: sessionData.id,
+                email: sessionData.email,
+                name: sessionData.name,
+                tenantDomain: tenantDomain,
+              };
+              
+              // Store in localStorage for consistency
+              localStorage.setItem('token', sessionData.token);
+              localStorage.setItem('user', JSON.stringify(userData));
+              localStorage.setItem('active_tenant', tenantDomain);
+              
+              setUser(userData);
+              setLoading(false);
+              console.log('✅ [LMS] Session loaded from SSO cookie:', tenantDomain);
+              return true;
+            }
+          } catch (e) {
+            console.error('Error parsing SSO cookie:', e);
+          }
+        }
+      }
+      
       // Check for tenant-specific session (multi-tenant support)
       const activeTenant = localStorage.getItem('active_tenant')
       if (activeTenant) {
@@ -140,6 +181,17 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem('pendingLoginToken')
     sessionStorage.removeItem('pendingLoginUser')
     sessionStorage.removeItem('pendingLoginEmail')
+    
+    // Clear SSO cookie if in subdomain mode
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname;
+      const ssoConfig = getSSOConfig(hostname);
+      if (ssoConfig.isSubdomainMode && ssoConfig.rootDomain) {
+        // Delete SSO cookie
+        document.cookie = `sso_session=; domain=.${ssoConfig.rootDomain}; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        console.log('✅ [LMS] SSO cookie deleted');
+      }
+    }
     
     setUser(null)
     router.push('/login')
