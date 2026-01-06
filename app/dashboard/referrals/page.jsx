@@ -378,7 +378,8 @@ export default function ReferralsPage() {
                 type="text"
                 value={referralCode}
                 readOnly
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-900 font-mono"
+                disabled
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-900 font-mono cursor-not-allowed opacity-75"
               />
               <button
                 onClick={handleCopyCode}
@@ -409,7 +410,8 @@ export default function ReferralsPage() {
                 type="text"
                 value={referralLink}
                 readOnly
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-900 text-sm"
+                disabled
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-900 text-sm cursor-not-allowed opacity-75"
               />
               <button
                 onClick={handleCopyLink}

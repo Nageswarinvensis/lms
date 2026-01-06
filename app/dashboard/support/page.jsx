@@ -40,6 +40,7 @@ export default function SupportPage() {
     category: 'General',
     priority: 'Medium',
     message: '',
+    status: 'open',
   })
   const [formErrors, setFormErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -59,7 +60,84 @@ export default function SupportPage() {
     }
   }, [isAuthenticated])
 
-  // Format date and time for display
+  // Format relative time (e.g., "10 min ago", "1 day ago")
+  const formatRelativeTime = (createdAt, updatedAt) => {
+    const dateString = updatedAt || createdAt
+    if (!dateString) return ''
+
+    try {
+      const date = new Date(dateString)
+      const now = new Date()
+      const diffInSeconds = Math.floor((now - date) / 1000)
+
+      // Format date and time
+      const dateStr = date.toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'numeric',
+        year: 'numeric',
+      })
+      const timeStr = date.toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
+      const dateTimeStr = `${dateStr}, ${timeStr}`
+
+      // Calculate relative time
+      let relativeTime = ''
+      
+      // Less than a minute
+      if (diffInSeconds < 60) {
+        relativeTime = 'Just now'
+      }
+      // Less than an hour
+      else {
+        const diffInMinutes = Math.floor(diffInSeconds / 60)
+        if (diffInMinutes < 60) {
+          relativeTime = `${diffInMinutes} min ago`
+        }
+        // Less than a day
+        else {
+          const diffInHours = Math.floor(diffInMinutes / 60)
+          if (diffInHours < 24) {
+            relativeTime = `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`
+          }
+          // Less than a week
+          else {
+            const diffInDays = Math.floor(diffInHours / 24)
+            if (diffInDays < 7) {
+              relativeTime = `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`
+            }
+            // Less than a month
+            else {
+              const diffInWeeks = Math.floor(diffInDays / 7)
+              if (diffInWeeks < 4) {
+                relativeTime = `${diffInWeeks} week${diffInWeeks > 1 ? 's' : ''} ago`
+              }
+              // Less than a year
+              else {
+                const diffInMonths = Math.floor(diffInDays / 30)
+                if (diffInMonths < 12) {
+                  relativeTime = `${diffInMonths} month${diffInMonths > 1 ? 's' : ''} ago`
+                }
+                // More than a year
+                else {
+                  const diffInYears = Math.floor(diffInDays / 365)
+                  relativeTime = `${diffInYears} year${diffInYears > 1 ? 's' : ''} ago`
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return `${dateTimeStr}, ${relativeTime}`
+    } catch (error) {
+      return dateString
+    }
+  }
+
+  // Format date and time for display (fallback)
   const formatDate = (dateString) => {
     if (!dateString) return ''
     try {
@@ -130,9 +208,11 @@ export default function SupportPage() {
           description: ticket.message || '',
           category: formatCategory(ticket.category),
           priority: formatPriority(ticket.priority),
-          date: formatDate(ticket.created_at),
+          date: formatRelativeTime(ticket.created_at, ticket.updated_at),
           status: formatStatus(ticket.status),
           rawStatus: ticket.status,
+          createdAt: ticket.created_at,
+          updatedAt: ticket.updated_at,
         }))
         setTickets(formattedTickets)
       } else {
@@ -211,6 +291,7 @@ export default function SupportPage() {
       category: 'General',
       priority: 'Medium',
       message: '',
+      status: 'open',
     })
     setFormErrors({})
   }
@@ -218,11 +299,14 @@ export default function SupportPage() {
   // Open edit modal
   const openEditModal = (ticket) => {
     setEditingTicket(ticket)
+    // Set status based on rawStatus, default to 'open'
+    const currentStatus = ticket.rawStatus?.toLowerCase() || 'open'
     setFormData({
       subject: ticket.title || '',
       category: ticket.category || 'General',
       priority: ticket.priority || 'Medium',
       message: ticket.description || '',
+      status: currentStatus === 'open' ? 'open' : 'open', // Default to open, user can change to closed
     })
     setFormErrors({})
     setIsEditModalOpen(true)
@@ -237,6 +321,7 @@ export default function SupportPage() {
       category: 'General',
       priority: 'Medium',
       message: '',
+      status: 'open',
     })
     setFormErrors({})
   }
@@ -322,12 +407,20 @@ export default function SupportPage() {
 
     setIsSubmitting(true)
     try {
-      const result = await updateSupportTicketAPI(editingTicket.id, {
+      const updateData = {
         subject: formData.subject,
         category: formData.category,
         priority: formData.priority,
         message: formData.message,
-      })
+      }
+      
+      // Only include status if it's changed to 'closed'
+      // Users can only change status from 'open' to 'closed'
+      if (formData.status === 'closed') {
+        updateData.status = 'closed'
+      }
+      
+      const result = await updateSupportTicketAPI(editingTicket.id, updateData)
 
       if (result.success) {
         // Show success message
@@ -859,6 +952,24 @@ export default function SupportPage() {
                   <option value="High">High</option>
                 </select>
               </div>
+
+              {/* Status - Only show if ticket is open */}
+              {editingTicket && editingTicket.rawStatus?.toLowerCase() === 'open' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Status
+                  </label>
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="open">Open</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </div>
+              )}
 
               {/* Message */}
               <div>
