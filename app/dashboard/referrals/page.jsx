@@ -26,6 +26,7 @@ import {
   ShoppingCart,
   CheckCircle2,
   ArrowRight,
+  TrendingUp,
 } from 'lucide-react'
 
 export default function ReferralsPage() {
@@ -312,20 +313,7 @@ export default function ReferralsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {/* Total Earnings */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <DollarSign className="h-6 w-6 text-green-600" />
-            </div>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 mb-1">Total Earnings</h3>
-          <p className="text-3xl font-bold text-gray-900">
-            ${parseFloat(summary.total_earnings || '0').toFixed(2)}
-          </p>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {/* Total Referrals */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
           <div className="flex items-center justify-between mb-4">
@@ -337,15 +325,41 @@ export default function ReferralsPage() {
           <p className="text-3xl font-bold text-gray-900">{summary.total_referrals || 0}</p>
         </div>
 
-        {/* Completed Referrals */}
+        {/* Successful */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
           <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-purple-100 rounded-lg">
-              <Award className="h-6 w-6 text-purple-600" />
+            <div className="p-3 bg-green-100 rounded-lg">
+              <CheckCircle2 className="h-6 w-6 text-green-600" />
             </div>
           </div>
-          <h3 className="text-sm font-medium text-gray-600 mb-1">Completed Referrals</h3>
+          <h3 className="text-sm font-medium text-gray-600 mb-1">Successful</h3>
           <p className="text-3xl font-bold text-gray-900">{summary.completed_referrals || 0}</p>
+        </div>
+
+        {/* Total Earned */}
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-3 bg-orange-100 rounded-lg">
+              <TrendingUp className="h-6 w-6 text-orange-600" />
+            </div>
+          </div>
+          <h3 className="text-sm font-medium text-gray-600 mb-1">Total Earned</h3>
+          <p className="text-3xl font-bold text-gray-900">
+            ${parseFloat(summary.total_earnings || '0').toFixed(2)}
+          </p>
+        </div>
+
+        {/* Balance */}
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-3 bg-green-100 rounded-lg">
+              <DollarSign className="h-6 w-6 text-green-600" />
+            </div>
+          </div>
+          <h3 className="text-sm font-medium text-gray-600 mb-1">Balance</h3>
+          <p className="text-3xl font-bold text-gray-900">
+            ${parseFloat(summary.total_earnings || '0').toFixed(2)}
+          </p>
         </div>
       </div>
 
@@ -495,94 +509,59 @@ export default function ReferralsPage() {
       </div>
 
       {/* How It Works Section */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 sm:p-8 mb-8">
-        <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-6 sm:mb-8">How It Works</h2>
-        
-        {/* Step Flow - Responsive: Vertical on mobile, Horizontal on desktop */}
-        <div className="relative space-y-6 sm:space-y-0 sm:grid sm:grid-cols-4 sm:gap-4 lg:gap-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-6 mb-8">
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6">
+          How It Works
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Step 1 */}
-          <div className="relative flex flex-col items-center text-center">
-            <div className="flex flex-col items-center mb-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-blue-100 flex items-center justify-center mb-4 relative z-10">
-                <Share2 className="h-8 w-8 sm:h-10 sm:w-10 text-blue-600" />
-              </div>
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm sm:text-base font-semibold mb-2">
-                1
-              </div>
+          <div className="text-center">
+            <div className="bg-blue-100 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <Share2 className="h-8 w-8 text-blue-600" />
             </div>
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
               Share Your Link
             </h3>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+            <p className="text-sm text-gray-600">
               User shares unique referral link
             </p>
-            
-            {/* Connector Arrow - Between Step 1 and Step 2 */}
-            <div className="hidden sm:block absolute top-10 left-[calc(100%+1rem)] w-[calc(100%-2rem)] lg:w-[calc(100%-1.5rem)] h-0.5 bg-gray-200 z-0">
-              <ArrowRight className="h-4 w-4 text-gray-400 absolute right-0 top-1/2 -translate-y-1/2 bg-white p-0.5" />
-            </div>
           </div>
 
           {/* Step 2 */}
-          <div className="relative flex flex-col items-center text-center">
-            <div className="flex flex-col items-center mb-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-green-100 flex items-center justify-center mb-4 relative z-10">
-                <UserPlus className="h-8 w-8 sm:h-10 sm:w-10 text-green-600" />
-              </div>
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-green-600 text-white flex items-center justify-center text-sm sm:text-base font-semibold mb-2">
-                2
-              </div>
+          <div className="text-center">
+            <div className="bg-green-100 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <UserPlus className="h-8 w-8 text-green-600" />
             </div>
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
               Friend Signs Up
             </h3>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+            <p className="text-sm text-gray-600">
               Friend signs up using the referral link
             </p>
-            
-            {/* Connector Arrow - Between Step 2 and Step 3 */}
-            <div className="hidden sm:block absolute top-10 left-[calc(100%+1rem)] w-[calc(100%-2rem)] lg:w-[calc(100%-1.5rem)] h-0.5 bg-gray-200 z-0">
-              <ArrowRight className="h-4 w-4 text-gray-400 absolute right-0 top-1/2 -translate-y-1/2 bg-white p-0.5" />
-            </div>
           </div>
 
           {/* Step 3 */}
-          <div className="relative flex flex-col items-center text-center">
-            <div className="flex flex-col items-center mb-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-purple-100 flex items-center justify-center mb-4 relative z-10">
-                <ShoppingCart className="h-8 w-8 sm:h-10 sm:w-10 text-purple-600" />
-              </div>
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm sm:text-base font-semibold mb-2">
-                3
-              </div>
+          <div className="text-center">
+            <div className="bg-purple-100 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <ShoppingCart className="h-8 w-8 text-purple-600" />
             </div>
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
               Purchase Course
             </h3>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+            <p className="text-sm text-gray-600">
               Friend purchases any course
             </p>
-            
-            {/* Connector Arrow - Between Step 3 and Step 4 */}
-            <div className="hidden sm:block absolute top-10 left-[calc(100%+1rem)] w-[calc(100%-2rem)] lg:w-[calc(100%-1.5rem)] h-0.5 bg-gray-200 z-0">
-              <ArrowRight className="h-4 w-4 text-gray-400 absolute right-0 top-1/2 -translate-y-1/2 bg-white p-0.5" />
-            </div>
           </div>
 
-          {/* Step 4 - No connector after */}
-          <div className="relative flex flex-col items-center text-center">
-            <div className="flex flex-col items-center mb-4">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-100 flex items-center justify-center mb-4 relative z-10">
-                <CheckCircle2 className="h-8 w-8 sm:h-10 sm:w-10 text-emerald-600" />
-              </div>
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm sm:text-base font-semibold mb-2">
-                4
-              </div>
+          {/* Step 4 */}
+          <div className="text-center">
+            <div className="bg-emerald-100 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
             </div>
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
               Get Rewarded
             </h3>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+            <p className="text-sm text-gray-600">
               Reward amount is credited instantly
             </p>
           </div>
