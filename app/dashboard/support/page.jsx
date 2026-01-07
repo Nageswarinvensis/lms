@@ -8,6 +8,7 @@ import {
   getSupportTicketsAPI,
   createSupportTicketAPI,
   updateSupportTicketAPI,
+  getFaqsAPI,
 } from '@/lib/api'
 import {
   HelpCircle,
@@ -48,6 +49,9 @@ export default function SupportPage() {
   // FAQ state
   const [openFAQ, setOpenFAQ] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [faqs, setFaqs] = useState([])
+  const [loadingFaqs, setLoadingFaqs] = useState(true)
+  const [faqsError, setFaqsError] = useState('')
 
   // Support tickets state
   const [tickets, setTickets] = useState([])
@@ -59,6 +63,32 @@ export default function SupportPage() {
       fetchTickets()
     }
   }, [isAuthenticated])
+
+  // Fetch FAQs on mount
+  useEffect(() => {
+    fetchFaqs()
+  }, [])
+
+  const fetchFaqs = async () => {
+    setLoadingFaqs(true)
+    setFaqsError('')
+    try {
+      const result = await getFaqsAPI()
+      if (result.success && result.data) {
+        setFaqs(result.data.faqs || [])
+        setOpenFAQ(null)
+      } else {
+        setFaqs([])
+        setFaqsError(result.error || 'Failed to load FAQs')
+      }
+    } catch (error) {
+      console.error('Error fetching FAQs:', error)
+      setFaqs([])
+      setFaqsError('Failed to load FAQs')
+    } finally {
+      setLoadingFaqs(false)
+    }
+  }
 
   // Format relative time (e.g., "10 min ago", "1 day ago")
   const formatRelativeTime = (createdAt, updatedAt) => {
@@ -229,45 +259,14 @@ export default function SupportPage() {
     }
   }
 
-  // FAQ data
-  const faqs = [
-    {
-      id: 1,
-      question: 'How do I access my course materials?',
-      answer: 'Once you enroll in a course, you can access all course materials from the "My Courses" section in your dashboard. Simply click on the course you want to access, and you will find all videos, PDFs, and other resources organized by modules.',
-    },
-    {
-      id: 2,
-      question: 'How do loyalty points work?',
-      answer: 'You earn 10 loyalty points for every dollar spent on courses. Points never expire and can be redeemed for discounts. Use 100 points to get $1 off your next purchase. You can view your points balance and history in the "Loyalty Points" section of your dashboard.',
-    },
-    {
-      id: 3,
-      question: 'Can I reschedule my training session?',
-      answer: 'Yes, you can reschedule your training session up to 48 hours before the scheduled time. Please contact our support team or use the reschedule option in your course dashboard. Rescheduling requests made less than 48 hours before the session may be subject to availability.',
-    },
-    {
-      id: 4,
-      question: 'How does the referral program work?',
-      answer: 'Share your unique referral link with friends. When they sign up and purchase a course using your link, you earn $50 in rewards. You can track your referrals and earnings in the "Refer & Earn" section of your dashboard.',
-    },
-    {
-      id: 5,
-      question: 'What is the refund policy?',
-      answer: 'We offer a 30-day money-back guarantee for all courses. If you are not satisfied with your purchase, you can request a full refund within 30 days of enrollment. Refund requests can be submitted through the support center or by contacting our support team.',
-    },
-    {
-      id: 6,
-      question: 'How do I change my password?',
-      answer: 'You can change your password from the Settings page in your dashboard. Go to Dashboard → Settings → Change Password. You will need to enter your current password and create a new password. Make sure your new password is at least 8 characters long and includes a mix of letters, numbers, and special characters.',
-    },
-  ]
-
   // Filter FAQs based on search
-  const filteredFAQs = faqs.filter((faq) =>
-    faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    faq.answer.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  const filteredFAQs = (faqs || []).filter((faq) => {
+    const q = searchQuery.toLowerCase()
+    return (
+      (faq.question || '').toLowerCase().includes(q) ||
+      (faq.answer || '').toLowerCase().includes(q)
+    )
+  })
 
   // Toggle FAQ
   const toggleFAQ = (id) => {
@@ -600,7 +599,10 @@ export default function SupportPage() {
             placeholder="Search FAQs and help articles..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-3 pl-10 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            disabled={loadingFaqs}
+            className={`w-full px-4 py-3 pl-10 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+              loadingFaqs ? 'bg-gray-50 cursor-not-allowed opacity-75' : ''
+            }`}
           />
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
           {searchQuery && (
@@ -615,7 +617,24 @@ export default function SupportPage() {
         </div>
 
         {/* FAQ List */}
-        {filteredFAQs.length === 0 && searchQuery ? (
+        {loadingFaqs ? (
+          <div className="text-center py-10">
+            <RefreshCw className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
+            <p className="text-gray-600">Loading FAQs...</p>
+          </div>
+        ) : faqsError ? (
+          <div className="text-center py-10">
+            <p className="text-gray-600 mb-4">{faqsError}</p>
+            <Button
+              variant="outline"
+              onClick={fetchFaqs}
+              className="flex items-center gap-2 mx-auto"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Retry
+            </Button>
+          </div>
+        ) : filteredFAQs.length === 0 && searchQuery ? (
           <div className="text-center py-8">
             <p className="text-gray-600 mb-4">No results found. Please contact support.</p>
             <Button
@@ -626,6 +645,11 @@ export default function SupportPage() {
               <X className="h-4 w-4" />
               Clear Search
             </Button>
+          </div>
+        ) : filteredFAQs.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-600 mb-2">No FAQs available right now.</p>
+            <p className="text-sm text-gray-500">Please contact support or try again later.</p>
           </div>
         ) : (
           <div className="space-y-4">

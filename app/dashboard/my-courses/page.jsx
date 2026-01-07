@@ -201,8 +201,30 @@ export default function MyCoursesPage() {
 
       {/* Empty State */}
       {!loading && !error && filteredCourses.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-600">No courses found</p>
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm py-16 px-6">
+          <div className="max-w-md mx-auto text-center">
+            <div className="flex justify-center mb-6">
+              <div className="bg-gray-100 dark:bg-gray-700 rounded-full p-4">
+                <BookOpen className="h-12 w-12 text-gray-400 dark:text-gray-500" />
+              </div>
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+              No courses found
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400">
+              {activeTab === 'all' && 'You haven\'t enrolled in any courses yet.'}
+              {activeTab === 'active' && 'No active courses available.'}
+              {activeTab === 'completed' && 'No completed courses available.'}
+              {activeTab === 'expired' && 'No expired courses available.'}
+            </p>
+            {activeTab === 'all' && (
+              <Link href="/course" className="inline-block mt-6">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Browse Courses
+                </Button>
+              </Link>
+            )}
+          </div>
         </div>
       )}
     </div>

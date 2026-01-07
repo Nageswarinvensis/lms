@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/auth-context'
-import { User, Mail, Phone, MapPin, Save, Loader2, Bell, Shield, Lock } from 'lucide-react'
+import { User, Mail, Phone, MapPin, Save, Loader2, Bell, Shield, Lock, Edit2, X as XIcon, Upload, Briefcase, Building2, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toast, useToast } from '@/components/ui/toast'
 
@@ -11,9 +11,12 @@ export default function SettingsPage() {
   const { toast, showToast, hideToast } = useToast()
   
   // Profile form states
+  const [isEditMode, setIsEditMode] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileSuccess, setProfileSuccess] = useState(false)
   const [profileError, setProfileError] = useState('')
+  const [avatarFile, setAvatarFile] = useState(null)
+  const [avatarPreview, setAvatarPreview] = useState(null)
   
   // Notification preferences states
   const [notificationsEnabled, setNotificationsEnabled] = useState(true)
@@ -35,7 +38,11 @@ export default function SettingsPage() {
     name: '',
     email: '',
     phone: '',
-    address: ''
+    address: '',
+    company_name: '',
+    job_title: '',
+    bio: '',
+    avatar_url: ''
   })
 
   useEffect(() => {
@@ -44,8 +51,16 @@ export default function SettingsPage() {
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
-        address: user.address || ''
+        address: user.address || '',
+        company_name: user.company_name || '',
+        job_title: user.job_title || '',
+        bio: user.bio || '',
+        avatar_url: user.avatar_url || user.avatar || ''
       })
+      // Set avatar preview from existing URL
+      if (user.avatar_url || user.avatar) {
+        setAvatarPreview(user.avatar_url || user.avatar)
+      }
       // Set notification preferences from user data
       setNotificationsEnabled(user.notifications_enabled !== false)
       setTwoFAEnabled(user.two_fa === true)
@@ -54,6 +69,10 @@ export default function SettingsPage() {
 
   const handleProfileChange = (e) => {
     const { name, value } = e.target
+    // Character limit for bio (500 characters)
+    if (name === 'bio' && value.length > 500) {
+      return
+    }
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -63,6 +82,63 @@ export default function SettingsPage() {
     if (profileSuccess) setProfileSuccess(false)
   }
 
+  const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        setProfileError('Please select an image file')
+        return
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setProfileError('Image size should be less than 5MB')
+        return
+      }
+      setAvatarFile(file)
+      // Create preview
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const removeAvatar = () => {
+    setAvatarFile(null)
+    setAvatarPreview(null)
+    setFormData(prev => ({
+      ...prev,
+      avatar_url: ''
+    }))
+  }
+
+  const handleEditClick = () => {
+    setIsEditMode(true)
+  }
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false)
+    // Reset form data to original user data
+    if (user) {
+      setFormData({
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        address: user.address || '',
+        company_name: user.company_name || '',
+        job_title: user.job_title || '',
+        bio: user.bio || '',
+        avatar_url: user.avatar_url || user.avatar || ''
+      })
+      setAvatarFile(null)
+      setAvatarPreview(user.avatar_url || user.avatar || null)
+    }
+    setProfileError('')
+    setProfileSuccess(false)
+  }
+
   const handlePasswordChange = (e) => {
     const { name, value } = e.target
     setPasswordData(prev => ({
@@ -70,7 +146,6 @@ export default function SettingsPage() {
       [name]: value
     }))
     if (passwordError) setPasswordError('')
-    if (passwordSuccess) setPasswordSuccess(false)
   }
 
   const handleProfileSubmit = async (e) => {
@@ -81,18 +156,36 @@ export default function SettingsPage() {
 
     // Validation
     if (!formData.name.trim()) {
-      setProfileError('Name is required')
+      setProfileError('Full Name is required')
+      setProfileLoading(false)
+      return
+    }
+
+    // Phone number validation (numeric only)
+    if (formData.phone && !/^\d+$/.test(formData.phone.replace(/[\s\-\(\)]/g, ''))) {
+      setProfileError('Phone number must contain only numeric characters')
       setProfileLoading(false)
       return
     }
 
     try {
+      // Prepare data with file upload support
+      const updateData = { ...formData }
+      
+      // If avatar file is selected, include it
+      if (avatarFile) {
+        updateData.avatar = avatarFile
+      }
+      
       // Call updateProfile from auth context
-      const result = await updateProfile(formData)
+      const result = await updateProfile(updateData)
       
       if (result.success) {
         setProfileSuccess(true)
+        setIsEditMode(false)
+        setAvatarFile(null)
         setTimeout(() => setProfileSuccess(false), 3000)
+        showToast('Profile updated successfully', 'success', 3000)
       } else {
         setProfileError(result.error || 'Failed to update profile')
       }
@@ -263,6 +356,73 @@ export default function SettingsPage() {
       </div>
 
       <div className="space-y-6">
+        {/* Profile Header Section */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="p-6">
+            <div className="flex items-center gap-6">
+              {/* Avatar */}
+              <div className="relative">
+                <div className="w-24 h-24 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center overflow-hidden border-4 border-gray-300 dark:border-gray-600">
+                  {avatarPreview ? (
+                    <img 
+                      src={avatarPreview} 
+                      alt="Profile" 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-12 w-12 text-gray-400" />
+                  )}
+                </div>
+                {isEditMode && (
+                  <label className="absolute bottom-0 right-0 bg-blue-600 text-white p-2 rounded-full cursor-pointer hover:bg-blue-700 transition-colors shadow-lg">
+                    <Upload className="h-4 w-4" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+              
+              {/* Name and Email */}
+              <div className="flex-1">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">
+                  {formData.name || 'User Name'}
+                </h2>
+                <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                  <Mail className="h-4 w-4" />
+                  <span>{formData.email || 'user@example.com'}</span>
+                </div>
+              </div>
+              
+              {/* Edit Button */}
+              {!isEditMode ? (
+                <Button
+                  type="button"
+                  onClick={handleEditClick}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <Edit2 className="h-4 w-4" />
+                  Edit Profile
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                >
+                  <XIcon className="h-4 w-4" />
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Profile Information Section */}
         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
           <div className="p-6">
@@ -291,7 +451,7 @@ export default function SettingsPage() {
               {/* Full Name Field */}
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Full Name
+                  Full Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -300,7 +460,8 @@ export default function SettingsPage() {
                   value={formData.name}
                   onChange={handleProfileChange}
                   required
-                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
                   placeholder="John Doe"
                 />
               </div>
@@ -329,7 +490,8 @@ export default function SettingsPage() {
               {/* Phone Field */}
               <div>
                 <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Phone
+                  <Phone className="inline h-4 w-4 mr-1" />
+                  Phone Number
                 </label>
                 <input
                   type="tel"
@@ -337,14 +499,75 @@ export default function SettingsPage() {
                   name="phone"
                   value={formData.phone}
                   onChange={handleProfileChange}
-                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
                   placeholder="+1 (555) 123-4567"
                 />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Numeric format only</p>
+              </div>
+
+              {/* Company Name Field */}
+              <div>
+                <label htmlFor="company_name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <Building2 className="inline h-4 w-4 mr-1" />
+                  Company Name
+                </label>
+                <input
+                  type="text"
+                  id="company_name"
+                  name="company_name"
+                  value={formData.company_name}
+                  onChange={handleProfileChange}
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                  placeholder="Enter your company name"
+                />
+              </div>
+
+              {/* Job Title Field */}
+              <div>
+                <label htmlFor="job_title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <Briefcase className="inline h-4 w-4 mr-1" />
+                  Job Title
+                </label>
+                <input
+                  type="text"
+                  id="job_title"
+                  name="job_title"
+                  value={formData.job_title}
+                  onChange={handleProfileChange}
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                  placeholder="Enter your job title"
+                />
+              </div>
+
+              {/* Bio / About Yourself Field */}
+              <div>
+                <label htmlFor="bio" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <FileText className="inline h-4 w-4 mr-1" />
+                  Bio / About Yourself
+                </label>
+                <textarea
+                  id="bio"
+                  name="bio"
+                  value={formData.bio}
+                  onChange={handleProfileChange}
+                  rows={4}
+                  disabled={!isEditMode}
+                  maxLength={500}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                  placeholder="Tell us about yourself..."
+                />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {formData.bio.length}/500 characters
+                </p>
               </div>
 
               {/* Address Field */}
               <div>
                 <label htmlFor="address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <MapPin className="inline h-4 w-4 mr-1" />
                   Address
                 </label>
                 <textarea
@@ -353,31 +576,51 @@ export default function SettingsPage() {
                   value={formData.address}
                   onChange={handleProfileChange}
                   rows={3}
-                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
                   placeholder="Enter your address"
                 />
               </div>
 
+              {/* Avatar File Info */}
+              {isEditMode && avatarFile && (
+                <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Upload className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm text-blue-700 dark:text-blue-400">{avatarFile.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={removeAvatar}
+                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                  >
+                    <XIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
               {/* Submit Button */}
-              <div className="flex justify-end pt-4">
-                <Button
-                  type="submit"
-                  disabled={profileLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                  {profileLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4" />
-                      Save Changes
-                    </>
-                  )}
-                </Button>
-              </div>
+              {isEditMode && (
+                <div className="flex justify-end pt-4">
+                  <Button
+                    type="submit"
+                    disabled={profileLoading}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {profileLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4" />
+                        Save Changes
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </form>
           </div>
         </div>
