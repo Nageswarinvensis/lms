@@ -218,11 +218,42 @@ export default function MyCoursesPage() {
               {activeTab === 'expired' && 'No expired courses available.'}
             </p>
             {activeTab === 'all' && (
-              <Link href="/course" className="inline-block mt-6">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                  Browse Courses
-                </Button>
-              </Link>
+              <button
+                onClick={() => {
+                  // Get tenant domain from user (e.g., learning.com, pmp.com)
+                  const tenantDomain = user?.tenantDomain || localStorage.getItem('active_tenant')
+                  
+                  if (tenantDomain) {
+                    // Determine protocol and port for development
+                    const protocol = window.location.protocol
+                    const currentPort = window.location.port
+                    // If LMS is on 3001, tenant is on 3000 (and vice versa)
+                    const tenantPort = currentPort === '3001' ? '3000' : (currentPort === '3000' ? '3001' : '3000')
+                    
+                    // Build website URL
+                    const websiteUrl = process.env.NEXT_PUBLIC_TENANT_URL 
+                      ? `${process.env.NEXT_PUBLIC_TENANT_URL}`
+                      : `${protocol}//${tenantDomain}:${tenantPort}`
+                    
+                    console.log('🌐 [LMS] Redirecting to website:', websiteUrl)
+                    window.location.href = websiteUrl
+                  } else {
+                    // Fallback: try to detect from current hostname
+                    const hostname = window.location.hostname
+                    const protocol = window.location.protocol
+                    const currentPort = window.location.port
+                    const tenantPort = currentPort === '3001' ? '3000' : (currentPort === '3000' ? '3001' : '3000')
+                    
+                    // Try common domains
+                    const fallbackUrl = `${protocol}//${hostname}:${tenantPort}`
+                    console.log('🌐 [LMS] Using fallback URL:', fallbackUrl)
+                    window.location.href = fallbackUrl
+                  }
+                }}
+                className="inline-block mt-6 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
+              >
+                Browse Courses
+              </button>
             )}
           </div>
         </div>

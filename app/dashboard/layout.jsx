@@ -107,7 +107,7 @@ export default function DashboardLayout({ children }) {
   const menuItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/my-courses', label: 'My Courses', icon: BookOpen },
-    { href: '/dashboard/orders', label: 'Orders', icon: ShoppingCart },
+    { href: '/dashboard/orders', label: 'My Purchases', icon: ShoppingCart },
     { href: '/dashboard/my-training', label: 'Training Schedule', icon: Calendar },
     { href: '/dashboard/referrals', label: 'Referrals', icon: Users },
     { href: '/dashboard/loyalty-points', label: 'Loyalty Points', icon: Gift },
