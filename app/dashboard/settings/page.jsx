@@ -39,6 +39,10 @@ export default function SettingsPage() {
     email: '',
     phone: '',
     address: '',
+    country: '',
+    city: '',
+    zip: '',
+    gender: '',
     company_name: '',
     job_title: '',
     bio: '',
@@ -101,14 +105,18 @@ export default function SettingsPage() {
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
+        country: user.country || '',
+        city: user.city || '',
+        zip: user.zip || '',
+        gender: user.gender || '',
         company_name: user.company_name || '',
         job_title: user.job_title || '',
         bio: user.bio || '',
-        avatar_url: user.avatar_url || user.avatar || ''
+        avatar_url: user.avatar_url || user.avatar || user.profile_picture_url || ''
       })
       // Set avatar preview from existing URL
-      if (user.avatar_url || user.avatar) {
-        setAvatarPreview(user.avatar_url || user.avatar)
+      if (user.avatar_url || user.avatar || user.profile_picture_url) {
+        setAvatarPreview(user.avatar_url || user.avatar || user.profile_picture_url)
       }
       // Set notification preferences from user data
       setNotificationsEnabled(user.notifications_enabled !== false)
@@ -176,13 +184,17 @@ export default function SettingsPage() {
         email: user.email || '',
         phone: user.phone || '',
         address: user.address || '',
+        country: user.country || '',
+        city: user.city || '',
+        zip: user.zip || '',
+        gender: user.gender || '',
         company_name: user.company_name || '',
         job_title: user.job_title || '',
         bio: user.bio || '',
-        avatar_url: user.avatar_url || user.avatar || ''
+        avatar_url: user.avatar_url || user.avatar || user.profile_picture_url || ''
       })
       setAvatarFile(null)
-      setAvatarPreview(user.avatar_url || user.avatar || null)
+      setAvatarPreview(user.avatar_url || user.avatar || user.profile_picture_url || null)
     }
     setProfileError('')
     setProfileSuccess(false)
@@ -218,10 +230,27 @@ export default function SettingsPage() {
     }
 
     try {
-      // Prepare data with file upload support
-      const updateData = { ...formData }
+      // Prepare data with all required fields for backend
+      const updateData = {
+        name: formData.name || '',
+        phone: formData.phone || '',
+        address: formData.address || '',
+        country: formData.country || '',
+        city: formData.city || '',
+        zip: formData.zip || '',
+        gender: formData.gender || '',
+        job_title: formData.job_title || '',
+        company_name: formData.company_name || '',
+        bio: formData.bio || '',
+        profile_picture_url: formData.avatar_url || '', // Map to backend field name
+      }
       
-      // If avatar file is selected, include it
+      // Include google_id if available from user
+      if (user?.google_id) {
+        updateData.google_id = user.google_id
+      }
+      
+      // If avatar file is selected, include it (will be mapped to profile_picture_url in API)
       if (avatarFile) {
         updateData.avatar = avatarFile
       }
@@ -598,6 +627,81 @@ export default function SettingsPage() {
                   placeholder="+1 (555) 123-4567"
                 />
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Numeric format only</p>
+              </div>
+
+              {/* Gender Field */}
+              <div>
+                <label htmlFor="gender" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Gender
+                </label>
+                <select
+                  id="gender"
+                  name="gender"
+                  value={formData.gender}
+                  onChange={handleProfileChange}
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                >
+                  <option value="">Select Gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+              </div>
+
+              {/* Country Field */}
+              <div>
+                <label htmlFor="country" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <MapPin className="inline h-4 w-4 mr-1" />
+                  Country
+                </label>
+                <input
+                  type="text"
+                  id="country"
+                  name="country"
+                  value={formData.country}
+                  onChange={handleProfileChange}
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                  placeholder="Enter your country"
+                />
+              </div>
+
+              {/* City Field */}
+              <div>
+                <label htmlFor="city" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <MapPin className="inline h-4 w-4 mr-1" />
+                  City
+                </label>
+                <input
+                  type="text"
+                  id="city"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleProfileChange}
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                  placeholder="Enter your city"
+                />
+              </div>
+
+              {/* ZIP/Postal Code Field */}
+              <div>
+                <label htmlFor="zip" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <MapPin className="inline h-4 w-4 mr-1" />
+                  ZIP/Postal Code
+                </label>
+                <input
+                  type="text"
+                  id="zip"
+                  name="zip"
+                  value={formData.zip}
+                  onChange={handleProfileChange}
+                  disabled={!isEditMode}
+                  className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                  placeholder="Enter your ZIP/Postal code"
+                />
               </div>
 
               {/* Company Name Field */}
