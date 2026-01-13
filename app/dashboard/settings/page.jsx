@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/auth-context'
-import { User, Mail, Phone, MapPin, Save, Loader2, Bell, Shield, Lock, Edit2, X as XIcon, Upload, Briefcase, Building2, FileText } from 'lucide-react'
+import { User, Mail, Phone, MapPin, Save, Loader2, Bell, Shield, Lock, Edit2, X as XIcon, Upload, Briefcase, Building2, FileText, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toast, useToast } from '@/components/ui/toast'
 
@@ -44,6 +44,55 @@ export default function SettingsPage() {
     bio: '',
     avatar_url: ''
   })
+
+  // Calculate profile completion percentage
+  const calculateProfileCompletion = () => {
+    const fields = {
+      name: formData.name?.trim() || '',
+      email: formData.email?.trim() || '',
+      phone: formData.phone?.trim() || '',
+      address: formData.address?.trim() || '',
+      company_name: formData.company_name?.trim() || '',
+      job_title: formData.job_title?.trim() || '',
+      bio: formData.bio?.trim() || '',
+      avatar: avatarPreview || formData.avatar_url || ''
+    }
+
+    // Weighted calculation
+    let totalWeight = 0
+    let completedWeight = 0
+
+    // Required fields (name, email) - 40% total
+    totalWeight += 25
+    if (fields.name) completedWeight += 25
+    
+    totalWeight += 15
+    if (fields.email) completedWeight += 15
+
+    // Contact info - 25% total
+    totalWeight += 12.5
+    if (fields.phone) completedWeight += 12.5
+    
+    totalWeight += 12.5
+    if (fields.address) completedWeight += 12.5
+
+    // Professional info - 25% total
+    totalWeight += 12.5
+    if (fields.company_name) completedWeight += 12.5
+    
+    totalWeight += 12.5
+    if (fields.job_title) completedWeight += 12.5
+
+    // Personal info - 10% total
+    totalWeight += 10
+    if (fields.bio) completedWeight += 10
+
+    // Avatar is bonus, doesn't count toward completion but adds visual indicator
+    const percentage = totalWeight > 0 ? Math.round((completedWeight / totalWeight) * 100) : 0
+    return Math.min(percentage, 100)
+  }
+
+  const profileCompletion = calculateProfileCompletion()
 
   useEffect(() => {
     if (user) {
@@ -351,7 +400,7 @@ export default function SettingsPage() {
       
       <div className="px-4 sm:px-5 lg:px-6 py-4 sm:py-5">
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Account Settings</h1>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Profile Settings</h1>
         <p className="text-base text-gray-600 dark:text-gray-400">Manage your account preferences and security</p>
       </div>
 
@@ -420,6 +469,51 @@ export default function SettingsPage() {
                 </Button>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Profile Completion Progress Bar */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className={`h-5 w-5 ${
+                  profileCompletion === 100 
+                    ? 'text-green-600 dark:text-green-400' 
+                    : 'text-gray-400 dark:text-gray-500'
+                }`} />
+                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  Profile Completion
+                </h3>
+              </div>
+              <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                {profileCompletion}%
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  profileCompletion === 100
+                    ? 'bg-green-600 dark:bg-green-500'
+                    : profileCompletion >= 70
+                    ? 'bg-blue-600 dark:bg-blue-500'
+                    : profileCompletion >= 40
+                    ? 'bg-yellow-500 dark:bg-yellow-500'
+                    : 'bg-red-500 dark:bg-red-500'
+                }`}
+                style={{ width: `${profileCompletion}%` }}
+              />
+            </div>
+            {profileCompletion < 100 && (
+              <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                Complete your profile to unlock all features and improve your experience.
+              </p>
+            )}
+            {profileCompletion === 100 && (
+              <p className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">
+                🎉 Your profile is complete!
+              </p>
+            )}
           </div>
         </div>
 
